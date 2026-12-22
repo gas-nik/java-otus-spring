@@ -1,12 +1,14 @@
 package ru.otus.hw.dao.dto;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
 import ru.otus.hw.domain.Answer;
 import ru.otus.hw.exceptions.QuestionReadException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@SpringBootTest
 class AnswerCsvConverterTest {
 
     private final AnswerCsvConverter converter = new AnswerCsvConverter();

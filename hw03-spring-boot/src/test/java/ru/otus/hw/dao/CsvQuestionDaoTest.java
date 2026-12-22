@@ -1,7 +1,10 @@
 package ru.otus.hw.dao;
 
 import org.junit.jupiter.api.Test;
-import ru.otus.hw.config.TestFileNameProvider;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import ru.otus.hw.config.AppProperties;
 import ru.otus.hw.domain.Answer;
 import ru.otus.hw.domain.Question;
 import ru.otus.hw.exceptions.QuestionReadException;
@@ -10,17 +13,22 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+@SpringBootTest
 class CsvQuestionDaoTest {
 
     private static final String QUESTION_FILE = "questions.csv";
 
+    @Autowired
+    private QuestionDao questionDao;
+
+    @MockitoBean
+    private AppProperties appProperties;
+
     @Test
     void findAllShouldReadQuestionsFromCsvResource() {
-        TestFileNameProvider fileNameProvider = fileNameProvider(QUESTION_FILE);
-        CsvQuestionDao questionDao = new CsvQuestionDao(fileNameProvider);
+        when(appProperties.getTestFileName()).thenReturn(QUESTION_FILE);
 
         List<Question> questions = questionDao.findAll();
 
@@ -34,28 +42,20 @@ class CsvQuestionDaoTest {
 
     @Test
     void findAllShouldThrowQuestionReadExceptionWhenResourceNotFound() {
-        TestFileNameProvider fileNameProvider = fileNameProvider("missing.csv");
-        CsvQuestionDao questionDao = new CsvQuestionDao(fileNameProvider);
+        when(appProperties.getTestFileName()).thenReturn("missing.csv");
 
-        assertThatThrownBy(questionDao::findAll)
+        assertThatThrownBy(() -> questionDao.findAll())
                 .isInstanceOf(QuestionReadException.class)
                 .hasMessageContaining("missing.csv");
     }
 
     @Test
     void findAllShouldUseFileNameFromProvider() {
-        TestFileNameProvider fileNameProvider = fileNameProvider("questions_ru.csv");
-        CsvQuestionDao questionDao = new CsvQuestionDao(fileNameProvider);
+        when(appProperties.getTestFileName()).thenReturn("questions_ru.csv");
 
         List<Question> questions = questionDao.findAll();
 
         assertThat(questions).isNotEmpty();
         assertThat(questions).allSatisfy(question -> assertThat(question.answers()).isNotEmpty());
-    }
-
-    private TestFileNameProvider fileNameProvider(String fileName) {
-        TestFileNameProvider fileNameProvider = mock(TestFileNameProvider.class);
-        when(fileNameProvider.getTestFileName()).thenReturn(fileName);
-        return fileNameProvider;
     }
 }
