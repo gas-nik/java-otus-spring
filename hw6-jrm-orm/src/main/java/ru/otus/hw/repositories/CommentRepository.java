@@ -9,9 +9,11 @@ import java.util.Optional;
 
 public interface CommentRepository extends JpaRepository<Comment, Long> {
 
-    @EntityGraph("book")
+    List<Comment> findByBookId(long bookId);
+
+    @EntityGraph(attributePaths = "book")
     Optional<Comment> findById(long id);
 
-    @EntityGraph("book")
+    @EntityGraph(attributePaths = "book")
     List<Comment> findAllByBookId(long bookId);
 }

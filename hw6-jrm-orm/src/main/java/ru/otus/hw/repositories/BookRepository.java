@@ -9,10 +9,10 @@ import java.util.Optional;
 
 public interface BookRepository extends JpaRepository<Book, Long> {
 
-    @EntityGraph({"author", "genres"})
+    @EntityGraph(attributePaths = {"author", "genres"})
     Optional<Book> findById(long id);
 
     @Override
-    @EntityGraph({"author", "genres"})
+    @EntityGraph(attributePaths = {"author", "genres"})
     List<Book> findAll();
 }
