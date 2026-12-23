@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.otus.hw.exceptions.EntityNotFoundException;
 import ru.otus.hw.models.Book;
+import ru.otus.hw.models.Genre;
 import ru.otus.hw.repositories.AuthorRepository;
 import ru.otus.hw.repositories.BookRepository;
 import ru.otus.hw.repositories.GenreRepository;
@@ -34,7 +35,14 @@ public class BookServiceImpl implements BookService {
     @Override
     @Transactional(readOnly = true)
     public List<Book> findAll() {
-        return bookRepository.findAll();
+        var books = bookRepository.findAll();
+        if (!books.isEmpty()) {
+            var ids = books.stream().map(Book::getId).toList();
+            var genresById = bookRepository.findAllWithGenresByIds(ids).stream()
+                    .collect(java.util.stream.Collectors.toMap(Book::getId, Book::getGenres, (a, b) -> a));
+            books.forEach(b -> b.setGenres(genresById.getOrDefault(b.getId(), List.of())));
+        }
+        return books;
     }
 
     @Override
@@ -46,7 +54,19 @@ public class BookServiceImpl implements BookService {
     @Override
     @Transactional
     public Book update(long id, String title, long authorId, Set<Long> genresIds) {
-        return save(id, title, authorId, genresIds);
+        var book = bookRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Book with id %d not found".formatted(id)));
+
+        var author = authorRepository.findById(authorId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Author with id %d not found".formatted(authorId)));
+        var genres = resolveGenres(genresIds);
+
+        book.setTitle(title);
+        book.setAuthor(author);
+        book.setGenres(genres);
+        return bookRepository.save(book);
     }
 
     @Override
@@ -55,20 +75,23 @@ public class BookServiceImpl implements BookService {
         bookRepository.deleteById(id);
     }
 
-    private Book save(long id, String title, long authorId, Set<Long> genresIds) {
+    private List<Genre> resolveGenres(Set<Long> genresIds) {
         if (isEmpty(genresIds)) {
-            throw new IllegalArgumentException("Genres ids must not be null");
+            throw new IllegalArgumentException("Genres ids must not be empty");
         }
-
-        var author = authorRepository.findById(authorId)
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Author with id %d not found".formatted(authorId)));
         var genres = genreRepository.findAllByIds(genresIds);
         if (isEmpty(genres) || genresIds.size() != genres.size()) {
             throw new EntityNotFoundException(
                     "One or all genres with ids %s not found".formatted(genresIds));
         }
+        return genres;
+    }
 
+    private Book save(long id, String title, long authorId, Set<Long> genresIds) {
+        var author = authorRepository.findById(authorId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Author with id %d not found".formatted(authorId)));
+        var genres = resolveGenres(genresIds);
         var book = new Book(id, title, author, genres);
         return bookRepository.save(book);
     }

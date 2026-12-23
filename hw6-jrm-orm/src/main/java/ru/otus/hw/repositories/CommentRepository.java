@@ -11,9 +11,9 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
 
     List<Comment> findByBookId(long bookId);
 
-    @EntityGraph(attributePaths = "book")
+    @EntityGraph(attributePaths = {"book", "book.author", "book.genres"})
     Optional<Comment> findById(long id);
 
-    @EntityGraph(attributePaths = "book")
+    @EntityGraph(attributePaths = {"book", "book.author", "book.genres"})
     List<Comment> findAllByBookId(long bookId);
 }

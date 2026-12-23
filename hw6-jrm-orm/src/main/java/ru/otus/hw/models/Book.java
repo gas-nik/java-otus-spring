@@ -10,6 +10,9 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.NamedAttributeNode;
+import jakarta.persistence.NamedEntityGraph;
+import jakarta.persistence.NamedEntityGraphs;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -25,7 +28,18 @@ import java.util.Objects;
 @NoArgsConstructor
 @Entity
 @Table(name = "books")
+@NamedEntityGraphs({
+        @NamedEntityGraph(name = Book.BOOK_AUTHOR_GRAPH, attributeNodes = @NamedAttributeNode("author")),
+        @NamedEntityGraph(name = Book.BOOK_GENRES_GRAPH, attributeNodes = @NamedAttributeNode("genres")),
+        @NamedEntityGraph(name = Book.BOOK_AUTHOR_GENRES_GRAPH, attributeNodes = {
+                @NamedAttributeNode("author"),
+                @NamedAttributeNode("genres")
+        })
+})
 public class Book {
+    public static final String BOOK_AUTHOR_GRAPH = "book-author";
+    public static final String BOOK_GENRES_GRAPH = "book-genres";
+    public static final String BOOK_AUTHOR_GENRES_GRAPH = "book-author-genres";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

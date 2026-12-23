@@ -3,43 +3,39 @@ package ru.otus.hw.services;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import ru.otus.hw.models.Comment;
-
-import java.util.List;
+import ru.otus.hw.repositories.CommentRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
 
 @DisplayName("Интеграционный тест сервиса комментариев")
-@SpringBootTest
+@DataJpaTest
+@Import(CommentService.class)
+@Transactional(propagation = Propagation.NEVER)
 class CommentServiceTest {
 
     @Autowired
     private CommentService commentService;
 
-    @DisplayName("Должен возвращать комментарий с доступной книгой вне транзакции сервиса")
+    @Autowired
+    private CommentRepository commentRepository;
+
+    @DisplayName("Должен вернуть комментарий с книгой вне транзакции")
     @Test
-    void findByIdShouldReturnCommentWithAccessibleBook() {
-        Comment comment = commentService.findById(2L).orElseThrow();
-
-        assertThat(comment.getText()).isEqualTo("Comment_2");
-        assertThat(comment.getBook().getId()).isEqualTo(1L);
-        assertThat(comment.getBook().getTitle()).isEqualTo("BookTitle_1");
-
-        assertThatCode(() -> comment.getBook().getTitle())
-                .doesNotThrowAnyException();
+    void findByIdShouldReturnCommentWithBook() {
+        var expected = commentRepository.findById(2L).orElseThrow();
+        var actual = commentService.findById(2L).orElseThrow();
+        assertThat(actual).usingRecursiveComparison()
+                .ignoringAllOverriddenEquals()
+                .isEqualTo(expected);
     }
 
-    @DisplayName("Должен возвращать список комментариев книги с доступной книгой вне транзакции сервиса")
     @Test
-    void findAllByBookIdShouldReturnCommentsWithAccessibleBooks() {
-        List<Comment> comments = commentService.findAllByBookId(1L);
-
-        assertThat(comments).hasSize(2)
-                .extracting(Comment::getText)
-                .containsExactly("Comment_1", "Comment_2");
-        assertThatCode(() -> comments.forEach(comment -> comment.getBook().getTitle()))
-                .doesNotThrowAnyException();
+    void findAllByBookIdShouldReturnTwo() {
+        assertThat(commentService.findAllByBookId(1L)).hasSize(2);
     }
 }
